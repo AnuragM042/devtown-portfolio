@@ -55,7 +55,7 @@ const tileToScreen = (page, x, y) =>
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
   const external = [];
-  await ctx.route(/^(?!http:\/\/localhost).*/, (r) => { external.push(r.request().url()); r.abort(); });
+  await ctx.route((u) => !u.href.startsWith(URL) && !u.href.startsWith("http://localhost"), (r) => { external.push(r.request().url()); r.abort(); });
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -310,7 +310,7 @@ const tileToScreen = (page, x, y) =>
 
   check("No console / page errors (desktop)", errors.length === 0, errors.join(" | "));
   // the only external traffic allowed is the project link the test itself clicked
-  const stray = external.filter((u) => !u.startsWith("https://chromewebstore.google.com"));
+  const stray = external.filter((u) => !u.startsWith("https://chromewebstore.google.com") && !u.startsWith(URL));
   check("No external requests during play (no fonts, trackers or CDNs)", stray.length === 0, stray.join(", "));
   await ctx.close();
 }

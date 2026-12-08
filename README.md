@@ -39,7 +39,8 @@ npm install
 npm run dev        # dev server
 npm run build      # production build → dist/
 npm run preview    # serve dist/ on :4174
-npm test           # Playwright end-to-end suite against the preview server
+npm test           # Playwright suite against the preview server
+URL=https://anuragm042.github.io/devtown-portfolio/ npm test   # …or against the live site
 ```
 
 First time running tests: `npx playwright install chromium`.
