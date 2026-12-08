@@ -13,8 +13,9 @@ export const profile = {
   title: "Software Engineer",
   years: "2+ years",
   location: "Mumbai, India",
-  photo: "/profile.webp",
-  resume: "/resume.pdf",
+  // BASE_URL is "/" locally and "/devtown-portfolio/" on GitHub Pages
+  photo: `${import.meta.env.BASE_URL}profile.webp`,
+  resume: `${import.meta.env.BASE_URL}resume.pdf`,
   resumeName: "Anurag_Mishra_Resume.pdf",
   bio: [
     "Software engineer with 2+ years of hands-on experience building and maintaining scalable web applications in production.",
@@ -67,20 +68,6 @@ export const projects = [
     tags: ["Canvas", "Vanilla JS", "Playwright"],
     live: "",
     repo: "",
-  },
-  {
-    name: "Star Mercs",
-    blurb: "A Star Wars themed eCommerce storefront built in React with Firebase.",
-    tags: ["React", "Firebase", "Tailwind"],
-    live: "https://react-ecommerce-5bb4e.web.app/",
-    repo: "https://github.com/AnuragM042/E-commerce",
-  },
-  {
-    name: "Movie-Dex",
-    blurb: "A movie search app backed by a public movie database API.",
-    tags: ["JavaScript", "API"],
-    live: "https://movie-dex-anurag.netlify.app",
-    repo: "https://github.com/AnuragM042/js-proects/tree/master/Moviesearch",
   },
 ];
 

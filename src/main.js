@@ -13,7 +13,8 @@ const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d", { alpha: false });
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-document.getElementById("who").textContent = `${profile.name} · ${profile.title}`;
+document.querySelector(".who-name").textContent = profile.name;
+document.querySelector(".who-title").textContent = profile.title;
 
 // ------------------------------------------------------------------ state --
 

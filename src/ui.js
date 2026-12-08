@@ -46,7 +46,7 @@ function aboutSection() {
   );
 }
 
-function experienceSection() {
+function experienceSection({ resumeButton = true } = {}) {
   return h("section", { class: "sec", id: "sec-experience", "aria-labelledby": "h-exp" },
     h("h2", { id: "h-exp" }, "Experience"),
     h("ol", { class: "timeline" },
@@ -65,7 +65,8 @@ function experienceSection() {
     awards.length && h("ul", { class: "plain" }, awards.map((a) => h("li", {}, h("strong", {}, a.name), " · ", a.detail))),
     education.length && h("h3", { class: "sub" }, "Education"),
     education.length && h("ul", { class: "plain" }, education.map((e) => h("li", {}, h("strong", {}, e.degree), " · ", e.school, e.detail ? ` · ${e.detail}` : ""))),
-    h("div", { class: "row" }, h("a", { href: profile.resume, download: profile.resumeName || "", class: "btn primary" }, "Download résumé (PDF)")),
+    // In Quick view the About section above already has the button.
+    resumeButton && h("div", { class: "row" }, h("a", { href: profile.resume, download: profile.resumeName || "", class: "btn primary" }, "Download résumé (PDF)")),
   );
 }
 
@@ -131,7 +132,7 @@ export const SECTIONS = {
   contact: { title: "Post Office · Contact", build: contactSection },
   all: {
     title: "Quick view",
-    build: () => [aboutSection(), experienceSection(), projectsSection(), skillsSection(), contactSection()],
+    build: () => [aboutSection(), experienceSection({ resumeButton: false }), projectsSection(), skillsSection(), contactSection()],
   },
 };
 

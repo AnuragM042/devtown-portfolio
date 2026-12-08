@@ -172,7 +172,7 @@ const tileToScreen = (page, x, y) =>
 
     if (placeName === "Project Lab") {
       const links = await page.locator("#panel-body a").evaluateAll((as) => as.map((a) => ({ href: a.href, target: a.target, rel: a.rel })));
-      check("Projects: links are real <a> with target=_blank rel=noopener", links.length >= 5 && links.every((l) => l.target === "_blank" && l.rel.includes("noopener")), `${links.length} links`);
+      check("Projects: links are real <a> with target=_blank rel=noopener", links.length >= 1 && links.every((l) => l.target === "_blank" && l.rel.includes("noopener")), `${links.length} links`);
       const popup = page.waitForEvent("popup", { timeout: 3000 }).catch(() => null);
       await page.locator("#panel-body a").first().click();
       check("Projects: Live demo opens a new tab", !!(await popup));
@@ -282,6 +282,10 @@ const tileToScreen = (page, x, y) =>
   await page.getByRole("button", { name: "Quick view" }).click();
   const secs = await page.locator("#panel-body section").count();
   check("Quick view shows all 5 sections", secs === 5, `${secs}`);
+  const resumeBtns = await page.locator("#panel-body a[download]").count();
+  check("Quick view has exactly one Download résumé button", resumeBtns === 1, `${resumeBtns}`);
+  const projNames = await page.locator("#sec-projects h3").allInnerTexts();
+  check("Projects list no longer has Star Mercs or Movie-Dex", !projNames.some((n) => /Star Mercs|Movie-Dex/.test(n)), projNames.join(", "));
   await shot(page, "game-desktop-quick");
   await page.keyboard.press("Escape");
   await page.keyboard.press("q");
@@ -358,6 +362,12 @@ for (const dev of ["iPhone 12", "Pixel 7", "iPhone 12 landscape"]) {
   check(`${dev}: touch pad shown, keyboard hint hidden`, (await page.locator(".dpad").isVisible()) && !(await page.locator(".hint").isVisible()));
   const truncated = await page.locator(".btn-hud").evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth).length);
   check(`${dev}: HUD buttons not truncated`, truncated === 0);
+  const who = await page.evaluate(() => {
+    const n = document.querySelector(".who-name").getBoundingClientRect(), t = document.querySelector(".who-title").getBoundingClientRect();
+    const cut = [".who-name", ".who-title"].some((s) => { const e = document.querySelector(s); return e.scrollWidth > e.clientWidth + 1; });
+    return { below: t.top >= n.bottom - 1, cut, text: document.getElementById("who").innerText };
+  });
+  if (devices[dev].viewport.width <= 600) check(`${dev}: name on top, "Software Engineer" below, nothing cut off`, who.below && !who.cut && /Anurag Mishra\s+Software Engineer/.test(who.text), JSON.stringify(who));
 
   // hold d-pad
   await place(page, 3, 18);
