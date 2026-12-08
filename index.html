@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Anurag Mishra · Software Engineer · Dev Town</title>
+    <meta name="description" content="Portfolio of Anurag Mishra, software engineer (React, Next.js, Node.js). Explore Dev Town, a small pixel-art game where every building is a page: experience, projects, skills and contact. Or use Quick view." />
+    <meta name="theme-color" content="#1d2033" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Anurag Mishra · Software Engineer" />
+    <meta property="og:description" content="Explore Dev Town: a pixel-art game portfolio. Every building is a page." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%236cbf4a'/%3E%3Crect x='2' y='2' width='12' height='5' fill='%231f8a8a'/%3E%3Crect x='3' y='7' width='10' height='7' fill='%23eef7f2'/%3E%3Crect x='7' y='9' width='3' height='5' fill='%231d2033'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <a class="skip" href="#" id="skip">Skip the game: view the portfolio as a page</a>
+
+    <canvas id="game" tabindex="0" role="img"
+      aria-label="Dev Town, a small pixel-art town. Each building is a section of the portfolio: Home (about), Career Tower (experience), Project Lab, Skill Dojo and Post Office (contact). Use the Map or Quick view buttons to reach them without playing."></canvas>
+
+    <header class="hud">
+      <span class="chip" id="who">Anurag Mishra</span>
+      <span class="spacer"></span>
+      <button type="button" class="chip btn-hud" id="btn-map" aria-keyshortcuts="M">Map</button>
+      <button type="button" class="chip btn-hud" id="btn-quick" aria-keyshortcuts="Q">Quick view</button>
+    </header>
+
+    <p class="hint" aria-hidden="true">Arrows / WASD move · Space talks · M map · Q quick view · or click where to go</p>
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <div class="pad" aria-hidden="true">
+      <div class="dpad">
+        <button type="button" data-dir="1" class="up" tabindex="-1">▲</button>
+        <button type="button" data-dir="3" class="left" tabindex="-1">◀</button>
+        <button type="button" data-dir="2" class="right" tabindex="-1">▶</button>
+        <button type="button" data-dir="0" class="down" tabindex="-1">▼</button>
+      </div>
+      <button type="button" id="btn-a" class="abtn" tabindex="-1">A</button>
+    </div>
+
+    <div id="talk" class="talk" hidden aria-live="polite">
+      <span id="talk-name" class="talk-name"></span>
+      <p id="talk-text"></p>
+      <span class="talk-more" aria-hidden="true">▼</span>
+    </div>
+
+    <dialog id="panel" aria-labelledby="panel-title">
+      <div class="panel-bar">
+        <h1 id="panel-title"></h1>
+        <button type="button" class="panel-close" aria-label="Close">✕</button>
+      </div>
+      <div id="panel-body" class="panel-body"></div>
+    </dialog>
+
+    <dialog id="map" aria-labelledby="map-title">
+      <div class="panel-bar">
+        <h1 id="map-title">Town map</h1>
+        <button type="button" class="panel-close" aria-label="Close map">✕</button>
+      </div>
+      <div class="panel-body">
+        <p class="muted small">Pick a place and you will walk there.</p>
+        <ul class="places"></ul>
+      </div>
+    </dialog>
+
+    <noscript>
+      <main class="noscript">
+        <h1>Anurag Mishra · Software Engineer</h1>
+        <p>This portfolio is a small game and needs JavaScript. Meanwhile:</p>
+        <ul>
+          <li><a href="/resume.pdf">Résumé (PDF)</a></li>
+          <li><a href="https://github.com/AnuragM042">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/anurag-mishra-563606299">LinkedIn</a></li>
+          <li><a href="mailto:anurazzz.mishra098@gmail.com">Email</a></li>
+        </ul>
+      </main>
+    </noscript>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
