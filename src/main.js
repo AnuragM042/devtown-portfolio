@@ -3,7 +3,9 @@ import { T, buildCharacterSheet, buildCritterSheet, PALETTES } from "./art.js";
 import {
   W, H, BUILDINGS, NPCS, SPAWN, renderWorld, isBlocked, findPath,
   doorAt, signAt, isTall, zoneAt, buildingAt, inBounds, CRITTERS, CRITTER_INFO,
+  NIGHT, renderNightMask, lightPool,
 } from "./world.js";
+import { isNight, onTheme, toggleTheme } from "./theme.js";
 import { profile } from "./content.js";
 import {
   openPanel, panelOpen, say, advance, talking, showToast, openMap, mapOpen, SECTIONS,
@@ -26,8 +28,28 @@ const KEY_DIR = {
 const STEP_MS = 150;
 const RUN_MS = 95;
 
-const worldFrames = [renderWorld(0), renderWorld(1)];
+const worldFrames = { day: [renderWorld(0), renderWorld(1)], night: null };
 let waterFrame = 0;
+
+// ------------------------------------------------------------ day / night --
+
+// 0 = full day, 1 = full night. Eases towards the theme over NIGHT_MS, so
+// pressing the button feels like dusk falling rather than a light switch.
+const NIGHT_MS = 700;
+let nightT = isNight() ? 1 : 0;
+let nightMask = null; // the darkness with the fixed lights cut out
+let nightLayer = null; // per-frame copy with the player's glow added
+
+function ensureNight() {
+  worldFrames.night ??= [renderWorld(0, true), renderWorld(1, true)];
+  nightMask ??= renderNightMask();
+  if (!nightLayer) {
+    nightLayer = document.createElement("canvas");
+    nightLayer.width = nightMask.width;
+    nightLayer.height = nightMask.height;
+  }
+}
+if (nightT) ensureNight();
 
 const player = {
   x: SPAWN.x, y: SPAWN.y, dir: SPAWN.dir,
@@ -285,6 +307,8 @@ addEventListener("keydown", (e) => {
     showMap();
   } else if (e.key === "q" || e.key === "Q") {
     openPanel("all");
+  } else if (e.key === "t" || e.key === "T") {
+    switchTheme();
   }
 });
 addEventListener("keyup", (e) => {
@@ -335,6 +359,21 @@ function showMap() {
 }
 document.getElementById("btn-map").addEventListener("click", showMap);
 document.getElementById("btn-quick").addEventListener("click", () => openPanel("all"));
+
+// Day / night button. Its label names what it switches TO.
+const themeBtn = document.getElementById("btn-theme");
+function switchTheme() {
+  toggleTheme();
+  showToast(isNight() ? "Night falls on Dev Town" : "Morning in Dev Town");
+}
+themeBtn.addEventListener("click", switchTheme);
+onTheme((theme) => {
+  const label = theme === "dark" ? "Switch to day" : "Switch to night";
+  themeBtn.setAttribute("aria-label", label);
+  themeBtn.title = `${label} (T)`;
+  if (theme === "dark") ensureNight();
+  dirty = true;
+});
 document.getElementById("skip").addEventListener("click", (e) => { e.preventDefault(); openPanel("all"); });
 
 // --------------------------------------------------------------- rendering --
@@ -365,12 +404,17 @@ function draw(px, py) {
   view.camX = Math.round(cx * S) / S;
   view.camY = Math.round(cy * S) / S;
 
+  // Past the map edges: the day ground colour under the same darkness the
+  // night mask lays over the map, so the seam never shows.
+  const na = NIGHT.a * nightT;
+  const mix = (day, night) => Math.round(day * (1 - na) + night * na);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = "#2f6b2a";
+  ctx.fillStyle = `rgb(${mix(0x2f, NIGHT.r)},${mix(0x6b, NIGHT.g)},${mix(0x2a, NIGHT.b)})`;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingEnabled = false;
   ctx.setTransform(S, 0, 0, S, -view.camX * S, -view.camY * S);
-  ctx.drawImage(worldFrames[waterFrame], 0, 0);
+  // windows light up halfway through dusk
+  ctx.drawImage((nightT >= 0.5 ? worldFrames.night : worldFrames.day)[waterFrame], 0, 0);
 
   // people, back to front
   const people = [
@@ -396,6 +440,17 @@ function draw(px, py) {
       ctx.fillStyle = "#4f9a34";
       ctx.fillRect(p.x + 1, p.y + 12, 14, 4);
     }
+  }
+
+  // night: darkness over town and people, with a little glow around the player
+  if (nightT > 0) {
+    const l = nightLayer.getContext("2d");
+    l.globalCompositeOperation = "copy";
+    l.drawImage(nightMask, 0, 0);
+    lightPool(l, px + T / 2, py + T / 2, 26, 0.6);
+    ctx.globalAlpha = nightT;
+    ctx.drawImage(nightLayer, 0, 0);
+    ctx.globalAlpha = 1;
   }
 
   // building name plates, in screen space so text stays crisp
@@ -445,6 +500,13 @@ function frame(now) {
   }
   // critters keep running while you read; they pause only when reduced motion is on
   if (!reduced && updateCritters(dt)) dirty = true;
+
+  const nightGoal = isNight() ? 1 : 0;
+  if (nightT !== nightGoal) {
+    const step = reduced ? 1 : dt / NIGHT_MS;
+    nightT = nightGoal > nightT ? Math.min(1, nightT + step) : Math.max(0, nightT - step);
+    dirty = true;
+  }
 
   if (dirty) {
     const k = player.t;
@@ -503,6 +565,7 @@ addEventListener("hashchange", () => {
 // test hook, used by tests/smoke.mjs only
 window.__devtown = {
   player, npcs, critters, goTo, view,
+  get nightT() { return nightT; },
   get route() { return route; },
   teleport(x, y, dir = 0) {
     cancelRoute();

@@ -166,12 +166,35 @@ export function drawFountain(ctx, ox, oy, frame) {
 
 // ------------------------------------------------------------- buildings ---
 
-export function drawBuilding(ctx, ox, oy, b) {
+function buildingLayout(b, ox, oy) {
   const W = b.w * T;
   const H = b.h * T;
   const roofH = Math.round(H * (b.h >= 5 ? 0.34 : 0.46));
-  const wallY = oy + roofH;
-  const wallH = H - roofH;
+  return { W, H, roofH, wallY: oy + roofH, wallH: H - roofH, doorX: ox + (b.door.x - b.x) * T };
+}
+
+// Top-left corner of every 10x9 window: one row per ~2 tiles of wall,
+// skipping the door column. Shared by the drawing and the night lighting.
+export function buildingWindows(b, ox = b.x * T, oy = b.y * T) {
+  const { W, H, wallY, wallH, doorX } = buildingLayout(b, ox, oy);
+  const rows = Math.max(1, Math.floor((wallH - 6) / 16));
+  const out = [];
+  for (let r = 0; r < rows; r++) {
+    const wy = wallY + 4 + r * 14;
+    if (r === rows - 1 && wy + 10 > oy + H - 4) break;
+    for (let cx = ox + 4; cx + 10 <= ox + W - 3; cx += 16) {
+      const onDoor = cx + 10 > doorX - 1 && cx < doorX + T + 1;
+      if (onDoor && r === rows - 1) continue;
+      if (onDoor && wy + 10 > oy + H - 16) continue;
+      out.push({ x: cx, y: wy });
+    }
+  }
+  return out;
+}
+
+// At night the windows are lit: warm glass instead of sky reflection.
+export function drawBuilding(ctx, ox, oy, b, night = false) {
+  const { W, H, roofH, wallY, wallH, doorX } = buildingLayout(b, ox, oy);
 
   // shadow
   px(ctx, ox + 2, oy + H - 1, W - 2, 2, "rgba(0,0,0,0.2)");
@@ -192,21 +215,12 @@ export function drawBuilding(ctx, ox, oy, b) {
   px(ctx, ox, oy, W, 2, "rgba(255,255,255,0.25)");
   px(ctx, ox, oy + roofH - 2, W, 2, "rgba(0,0,0,0.3)");
 
-  // windows: one row per ~2 tiles of wall, skipping the door column
-  const doorX = ox + (b.door.x - b.x) * T;
-  const rows = Math.max(1, Math.floor((wallH - 6) / 16));
-  for (let r = 0; r < rows; r++) {
-    const wy = wallY + 4 + r * 14;
-    if (r === rows - 1 && wy + 10 > oy + H - 4) break;
-    for (let cx = ox + 4; cx + 10 <= ox + W - 3; cx += 16) {
-      const onDoor = cx + 10 > doorX - 1 && cx < doorX + T + 1;
-      if (onDoor && r === rows - 1) continue;
-      if (onDoor && wy + 10 > oy + H - 16) continue;
-      px(ctx, cx, wy, 10, 9, C.ink);
-      px(ctx, cx + 1, wy + 1, 8, 7, b.glass || "#a8dcff");
-      px(ctx, cx + 1, wy + 1, 3, 2, "#e8f7ff");
-      px(ctx, cx + 5, wy + 1, 1, 7, C.ink);
-    }
+  for (const { x: cx, y: wy } of buildingWindows(b, ox, oy)) {
+    px(ctx, cx, wy, 10, 9, C.ink);
+    px(ctx, cx + 1, wy + 1, 8, 7, night ? "#ffcf5c" : b.glass || "#a8dcff");
+    px(ctx, cx + 1, wy + 1, 3, 2, night ? "#fff0b8" : "#e8f7ff");
+    if (night) px(ctx, cx + 1, wy + 6, 8, 2, "#f0a83a"); // lamplight pools low
+    px(ctx, cx + 5, wy + 1, 1, 7, C.ink);
   }
 
   // door

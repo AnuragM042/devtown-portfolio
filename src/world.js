@@ -1,7 +1,7 @@
 import {
   T, hash, EMBLEMS,
   drawGrass, drawTallGrass, drawPath, drawPlaza, drawWater, drawTree,
-  drawFlowers, drawFence, drawSign, drawFountain, drawBuilding,
+  drawFlowers, drawFence, drawSign, drawFountain, drawBuilding, buildingWindows,
 } from "./art.js";
 import { lines } from "./content.js";
 
@@ -157,8 +157,10 @@ export function findPath(sx, sy, gx, gy, npcs) {
 // --------------------------------------------------------- render map -----
 
 // The whole static world is painted once per water frame into an offscreen
-// canvas (640x480 px). Each game frame is then a single drawImage.
-export function renderWorld(frame) {
+// canvas (640x480 px). Each game frame is then a single drawImage. The night
+// version differs only in lit windows, and is painted the first time night
+// falls, so a daytime visit pays nothing for it.
+export function renderWorld(frame, night = false) {
   const c = document.createElement("canvas");
   c.width = W * T;
   c.height = H * T;
@@ -178,9 +180,51 @@ export function renderWorld(frame) {
       }
     }
   }
-  for (const b of BUILDINGS) drawBuilding(ctx, b.x * T, b.y * T, b);
+  for (const b of BUILDINGS) drawBuilding(ctx, b.x * T, b.y * T, b, night);
   for (const s of SIGNS) drawSign(ctx, s.x * T, s.y * T);
   drawFountain(ctx, FOUNTAIN.x * T, FOUNTAIN.y * T, frame);
+  return c;
+}
+
+// ------------------------------------------------------------------ night --
+
+// Moonlit blue, laid over the whole map at night.
+export const NIGHT = { r: 8, g: 12, b: 44, a: 0.74 };
+
+// Where light falls: every lit window, a lamp at every door, the fountain.
+const LIGHTS = [
+  ...BUILDINGS.flatMap((b) => buildingWindows(b).map((w) => ({ x: w.x + 5, y: w.y + 5, r: 14, a: 0.6 }))),
+  ...BUILDINGS.map((b) => ({ x: b.door.x * T + 8, y: (b.door.y + 1) * T, r: 30, a: 0.9 })),
+  { x: (FOUNTAIN.x + 1) * T, y: (FOUNTAIN.y + 1) * T, r: 24, a: 0.55 },
+];
+
+// A pool of light, in hard bands rather than a smooth fade so it reads as
+// pixel art once scaled up: it clears the darkness, then adds a warm tint.
+export function lightPool(ctx, x, y, r, a) {
+  const bands = (alpha) => {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    [[0, 1], [0.45, 1], [0.45, 0.6], [0.72, 0.6], [0.72, 0.25], [1, 0.25]]
+      .forEach(([at, k]) => g.addColorStop(at, alpha(k)));
+    return g;
+  };
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.fillStyle = bands((k) => `rgba(0,0,0,${a * k})`);
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = bands((k) => `rgba(255,190,90,${0.16 * a * k})`);
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+}
+
+// The darkness with every fixed light already cut out. Drawn over the world
+// and the characters; the player's own glow is added per frame on a copy.
+export function renderNightMask() {
+  const c = document.createElement("canvas");
+  c.width = W * T;
+  c.height = H * T;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = `rgba(${NIGHT.r},${NIGHT.g},${NIGHT.b},${NIGHT.a})`;
+  ctx.fillRect(0, 0, c.width, c.height);
+  for (const l of LIGHTS) lightPool(ctx, l.x, l.y, l.r, l.a);
   return c;
 }
 

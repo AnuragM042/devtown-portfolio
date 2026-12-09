@@ -390,6 +390,75 @@ const tileToScreen = (page, x, y) =>
 }
 
 // ======================================================================
+// DAY / NIGHT
+// ======================================================================
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: "dark" });
+  await ctx.addInitScript(() => localStorage.setItem("devtown-visited", "1"));
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+  const label = () => page.locator("#btn-theme").getAttribute("aria-label");
+  const settled = (t) => page.waitForFunction((t) => __devtown.nightT === t, t, { timeout: 3000 }).then(() => true, () => false);
+  // mean brightness of the middle of the canvas, 0–255
+  const brightness = () => page.evaluate(() => {
+    const c = document.getElementById("game");
+    const d = c.getContext("2d").getImageData(c.width / 4, c.height / 4, c.width / 2, c.height / 2).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+    return sum / (d.length / 4);
+  });
+
+  await page.goto(URL);
+  await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
+  check("Dark browser: first visit is night", (await theme()) === "dark" && (await settled(1)));
+  check("Night: button offers day", (await label()) === "Switch to day");
+  const night = await brightness();
+  await shot(page, "game-night");
+
+  await page.emulateMedia({ colorScheme: "light" });
+  const followed = await page.waitForFunction(() => document.documentElement.dataset.theme === "light", null, { timeout: 2000 }).then(() => true, () => false);
+  check("Follows a live browser change while nothing is saved", followed && (await settled(0)));
+  const day = await brightness();
+  check("Night is visibly darker than day", night < day * 0.7, `night ${night.toFixed(0)} vs day ${day.toFixed(0)}`);
+
+  await page.locator("#btn-theme").click();
+  check("Button switches to night", (await theme()) === "dark" && (await label()) === "Switch to day" && (await settled(1)));
+  check("Switching says so", (await page.locator("#toast").innerText()).includes("Night"));
+  await page.locator("#game").focus();
+  await page.keyboard.press("t");
+  check("T key switches back to day", (await theme()) === "light" && (await settled(0)));
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(100);
+  check("A saved choice beats the browser", (await theme()) === "light");
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
+  check("Saved choice survives a reload", (await theme()) === "light" && (await settled(0)));
+
+  await page.locator("#btn-theme").click();
+  await page.keyboard.press("q");
+  await page.locator("#panel").waitFor({ state: "visible" });
+  await settled(1);
+  await page.waitForTimeout(250); // let the panel's pop-in finish before the screenshot
+  const colors = await page.locator("#panel").evaluate((d) => ({ bg: getComputedStyle(d).backgroundColor, fg: getComputedStyle(d).color }));
+  check("Night panels are dark with light text", colors.bg === "rgb(35, 40, 66)" && colors.fg === "rgb(236, 230, 210)", JSON.stringify(colors));
+  await shot(page, "panel-night");
+  check("Day/night: no console / page errors", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+
+  // Set before first paint by index.html, so it holds with no module JS at all.
+  const bare = await browser.newContext({ colorScheme: "dark" });
+  await bare.route(/\.js(\?|$)/, (r) => r.abort());
+  const p2 = await bare.newPage();
+  await p2.goto(URL);
+  check("Theme is set before the game script loads (no flash)", (await p2.evaluate(() => document.documentElement.dataset.theme)) === "dark");
+  await bare.close();
+}
+
+// ======================================================================
 // MOBILE (touch)
 // ======================================================================
 for (const dev of ["iPhone 12", "Pixel 7", "iPhone 12 landscape"]) {

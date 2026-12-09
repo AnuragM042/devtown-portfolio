@@ -22,6 +22,12 @@ keyboard users. Recruiters can be sent straight to `/#experience`.
 Controls: arrow keys / WASD to move, Space / Enter / E to talk, click or tap
 anywhere to walk there. Phones get a d-pad and an A button.
 
+**Day and night.** The town follows the browser's light/dark preference, live,
+until a visitor presses the ☾/☀ button (or `T`); that choice is saved on the
+device. At night the town darkens, windows light up and lamps glow by every
+door, and the panels switch to a dark palette. `src/theme.js` holds the logic;
+`index.html` applies the theme before first paint so it never flashes.
+
 Wild critters (Bytebun, Pixfox, Sproutle) run around the square, the meadow
 and the garden. Get close and they bolt; click one, or face it and press Space,
 to meet it. With `prefers-reduced-motion` they stay still.
@@ -87,6 +93,7 @@ npm run demo-gif   # docs/demo.gif (needs Python + Pillow)
 - `src/art.js`: pixel art drawn in code
 - `src/ui.js`: dialog box, panels, map (real HTML, so it's accessible and crawlable)
 - `src/main.js`: input, movement, camera, render loop
+- `src/theme.js`: day/night: browser preference, the toggle, saved choice
 - `tests/smoke.mjs`: Playwright suite: keyboard, mouse, touch, all panels, deep links, load timing
 
 ## Art and IP
