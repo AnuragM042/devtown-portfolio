@@ -142,7 +142,7 @@ const tileToScreen = (page, x, y) =>
   check("Focus moves into the panel", focusIn);
   await shot(page, "game-desktop-about");
   // resume download
-  const resumeLink = page.getByRole("link", { name: "Download résumé" });
+  const resumeLink = page.locator("#panel").getByRole("link", { name: "Download résumé" });
   const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 5000 }).catch(() => null), resumeLink.click()]);
   check("Résumé downloads as Anurag_Mishra_Resume.pdf", !!dl && dl.suggestedFilename() === "Anurag_Mishra_Resume.pdf", dl ? dl.suggestedFilename() : "");
   const img = await page.locator(".avatar").evaluate((i) => i.complete && i.naturalWidth > 0);
@@ -313,6 +313,51 @@ const tileToScreen = (page, x, y) =>
   const stray = external.filter((u) => !u.startsWith("https://chromewebstore.google.com") && !u.startsWith(URL));
   check("No external requests during play (no fonts, trackers or CDNs)", stray.length === 0, stray.join(", "));
   await ctx.close();
+}
+
+// ======================================================================
+// SEARCH ENGINES, LINK PREVIEWS, NO-JAVASCRIPT
+// ======================================================================
+{
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  const raw = await (await page.request.get(URL)).text(); // what a crawler downloads
+  check("Raw HTML (before JS) contains the real content", ["Anurag Mishra", "Software Engineer", "Vernost Tech Ventures", "Apply Assistant", "Special Recognition Award", "Bhavans College"].every((t) => raw.includes(t)));
+  check("Raw HTML names no clients", !/axis|cura[cç]ao|disney/i.test(raw));
+  const og = raw.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+  check("og:image is an absolute URL", /^https:\/\//.test(og || ""), og);
+  const ogLocal = await page.request.get(new globalThis.URL("og.png", URL).href);
+  check("Preview image og.png is served (1200x630 PNG)", ogLocal.ok() && ogLocal.headers()["content-type"].includes("image/png"));
+  check("Twitter/LinkedIn large-card tags present", raw.includes('name="twitter:card" content="summary_large_image"') && raw.includes('property="og:title"') && raw.includes('rel="canonical"'));
+  const ld = JSON.parse(raw.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)?.[1] || "{}");
+  check("Structured data: schema.org Person", ld["@type"] === "Person" && ld.name === "Anurag Mishra" && ld.sameAs?.length === 2, ld.jobTitle);
+
+  // JS on: page version is present but visually hidden and out of the Tab order
+  await page.goto(URL);
+  await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
+  const st = await page.evaluate(() => {
+    const m = document.getElementById("static"), r = m.getBoundingClientRect();
+    return { w: r.width, h: r.height, text: m.textContent.length, tabbable: [...m.querySelectorAll("a")].filter((a) => a.tabIndex >= 0).length };
+  });
+  check("With JS: page version hidden (1px) but in the DOM for screen readers", st.w <= 1 && st.h <= 1 && st.text > 1000, JSON.stringify(st));
+  check("With JS: page-version links are out of the Tab order", st.tabbable === 0);
+  await ctx.close();
+
+  // JS off: page version IS the site
+  const nojs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const p2 = await nojs.newPage();
+  await p2.goto(URL);
+  const v = await p2.evaluate(() => ({
+    h1: document.querySelector("#static h1")?.getBoundingClientRect().height || 0,
+    canvas: getComputedStyle(document.getElementById("game")).display,
+    scrolls: document.documentElement.scrollHeight > innerHeight,
+    resume: document.querySelector('#static a[href$="resume.pdf"]')?.href,
+  }));
+  check("Without JS: readable page, game hidden, page scrolls", v.h1 > 0 && v.canvas === "none" && v.scrolls, JSON.stringify(v));
+  const res = await p2.request.get(v.resume);
+  check("Without JS: résumé link works", res.ok() && res.headers()["content-type"].includes("pdf"));
+  await shot(p2, "nojs");
+  await nojs.close();
 }
 
 // ======================================================================

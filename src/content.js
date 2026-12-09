@@ -13,9 +13,11 @@ export const profile = {
   title: "Software Engineer",
   years: "2+ years",
   location: "Mumbai, India",
-  // BASE_URL is "/" locally and "/devtown-portfolio/" on GitHub Pages
-  photo: `${import.meta.env.BASE_URL}profile.webp`,
-  resume: `${import.meta.env.BASE_URL}resume.pdf`,
+  // Public address of the live site: used for link previews and search.
+  site: "https://anuragm042.github.io/devtown-portfolio/",
+  // Relative paths, so they work both locally and under /devtown-portfolio/
+  photo: "profile.webp",
+  resume: "resume.pdf",
   resumeName: "Anurag_Mishra_Resume.pdf",
   bio: [
     "Software engineer with 2+ years of hands-on experience building and maintaining scalable web applications in production.",
@@ -64,7 +66,7 @@ export const projects = [
   },
   {
     name: "Dev Town (this site)",
-    blurb: "This portfolio: a pixel-art game with all art drawn in code. About 11 KB of JavaScript, playable in about half a second on a slow phone.",
+    blurb: "This portfolio: a pixel-art game with all art drawn in code. About 14 KB of JavaScript, playable in about half a second on a slow phone.",
     tags: ["Canvas", "Vanilla JS", "Playwright"],
     live: "",
     repo: "",

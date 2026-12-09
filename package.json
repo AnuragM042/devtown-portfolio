@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --port 4174",
-    "test": "node tests/smoke.mjs"
+    "test": "node tests/smoke.mjs",
+    "og-image": "node scripts/og-image.mjs",
+    "demo-gif": "node scripts/demo-frames.mjs .frames && python3 scripts/make-gif.py .frames docs/demo.gif && rm -rf .frames"
   },
   "devDependencies": {
     "playwright": "^1.65.2",

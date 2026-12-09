@@ -1,5 +1,9 @@
 # Dev Town: Anurag Mishra's portfolio as a game
 
+**▶ Play it: https://anuragm042.github.io/devtown-portfolio/**
+
+![Walking through Dev Town: fast-travel to the Project Lab, a wild bug in the tall grass, then Quick view](docs/demo.gif)
+
 A small top-down pixel-art town. Every building is a section of the portfolio:
 
 | Building     | Opens                          | Deep link       |
@@ -44,6 +48,26 @@ URL=https://anuragm042.github.io/devtown-portfolio/ npm test   # …or against t
 ```
 
 First time running tests: `npx playwright install chromium`.
+
+## Search engines and link previews
+
+The game is a `<canvas>`, which search engines can't read. So at build time a
+small Vite plugin (`vite.config.js` + `src/render-static.js`) writes the whole
+portfolio into `index.html` as plain HTML from the same `content.js`, plus:
+
+- Open Graph / Twitter tags with a 1200×630 preview image (`public/og.png`), so
+  links shared on LinkedIn, WhatsApp or Slack show a card
+- a canonical URL and schema.org `Person` structured data (name, title, links)
+
+With JavaScript on, that page version is visually hidden (still read by screen
+readers). With JavaScript off, it *is* the site.
+
+Regenerate the images after changing content (with `npm run preview` running):
+
+```bash
+npm run og-image   # public/og.png
+npm run demo-gif   # docs/demo.gif (needs Python + Pillow)
+```
 
 ## Why it's fast
 

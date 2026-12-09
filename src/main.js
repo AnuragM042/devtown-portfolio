@@ -471,6 +471,9 @@ if (!reduced) {
 // ------------------------------------------------------------------- boot --
 
 document.documentElement.classList.add("ready");
+// The build-time page version stays in the DOM for crawlers and screen
+// readers, but its links should not catch Tab focus behind the canvas.
+document.querySelectorAll("#static a").forEach((a) => (a.tabIndex = -1));
 canvas.focus({ preventScroll: true });
 
 // Deep links: /#projects, /#contact, /#all ... open that page directly, so a
