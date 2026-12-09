@@ -35,7 +35,7 @@ to meet it. With `prefers-reduced-motion` they stay still.
 ## Content
 
 Every word a visitor reads lives in **`src/content.js`**, filled from the
-13 Nov 2026 résumé (`public/resume.pdf`). Any string starting with `TODO` is
+9 Dec 2026 résumé (`public/resume.pdf`). Any string starting with `TODO` is
 drawn with a dashed orange outline, so nothing unfinished slips through.
 
 **Confidentiality:** the site describes client work without naming clients.

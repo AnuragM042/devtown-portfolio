@@ -2,7 +2,7 @@
 // EVERYTHING A VISITOR READS LIVES IN THIS FILE.
 // Edit here; the game world, the panels and the "Quick view" all read from it.
 //
-// Filled from Anurag_Resume-2.pdf (13 Nov 2026). Client names from the résumé
+// Filled from Anurag_Resume-3.pdf (9 Dec 2026; same text as the 13 Nov résumé plus a portfolio link). Client names from the résumé
 // are deliberately NOT used on the site: the work is described without naming
 // the client. Only name a client here if you have confirmed you may.
 // Any string starting with "TODO" is drawn with a dashed outline on the page.
